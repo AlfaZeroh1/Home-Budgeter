@@ -53,7 +53,10 @@ What `sql/dbchanges.sql` does to your existing `products` table:
 | each distinct `type` | a row in `types`, with a kind (need, want, saving, debt) and an emoji |
 | phase −2 (monthly list) | the plan **Living normal** (active) and its lines |
 | phase −1 (current month) | this month's tracking, with your purchased ticks kept as paid |
-| phases 1+ | the goal **Home & life plan** with phases "Phase 1", "Phase 2"… and the same product ids |
+| other negative phases (−3, −4…) that are mostly the same items as −2 | another budget plan, "Monthly list (phase −4)", to rename (e.g. *Living comfortably*) |
+| other negative phases that are something else (e.g. −3 school fees) | a goal of their own, named after their main type (e.g. 🎓 School) |
+| phases 0+ | the goal **Home & life plan** with phases "Phase 1", "Phase 2"… |
+| product ids | kept for every goal product |
 | every price | the first entry in the price history |
 
 `room`, `priority`, `remarks` and descriptions are dropped from products, as asked. They are still in `products_legacy` until you run `DROP TABLE products_legacy;` yourself.

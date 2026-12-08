@@ -12,6 +12,9 @@
 --    3. Moves the old data across:
 --         phase -2  → budget plan "Living normal" (plans + plan_items)
 --         phase -1  → this month's tracking, purchased ticks kept (months + month_items)
+--         other negative phases (-3, -4, …):
+--                     mostly the same items as the -2 list → another budget plan variation
+--                     anything else (e.g. school fees)     → a goal of its own
 --         phase 0+  → goal "Home & life plan" with one phase per old phase number (goals + phases + products)
 --         type      → types table (with needs / wants / savings / debt + icon)
 --         prices    → price_history (starting point for the price tracker)
@@ -313,10 +316,69 @@ LEFT JOIN types t ON t.name = TRIM(p.type)
 WHERE p.phase = -1
 ORDER BY p.id;
 
--- 3d. Goals: every other phase becomes a phase of one goal; products keep their ids.
+-- 3d. Other negative phases are separate lists. Decide what each one is by its items:
+--     if at least half of its names are also on the -2 monthly list, it is another version
+--     of the monthly budget; otherwise it is a goal of its own (e.g. school fees).
+CREATE TABLE _legacy_lists (
+  phase  INT NOT NULL PRIMARY KEY,
+  n      INT NOT NULL,
+  shared INT NOT NULL
+) ENGINE=InnoDB;
+INSERT INTO _legacy_lists (phase, n, shared)
+SELECT p.phase,
+       COUNT(*) AS n,
+       SUM(CASE WHEN EXISTS (SELECT 1 FROM products_legacy q WHERE q.phase = -2 AND TRIM(q.name) = TRIM(p.name)) THEN 1 ELSE 0 END) AS shared
+FROM products_legacy p
+WHERE p.phase < -2
+GROUP BY p.phase;
+
+INSERT INTO plans (name, tier, is_active, notes, sort_order)
+SELECT CONCAT('Monthly list (phase ', l.phase, ')'), 'custom', 0,
+       CONCAT('Migrated from the old phase ', l.phase, ' list. Rename it, e.g. "Living comfortably".'), -l.phase
+FROM _legacy_lists l
+WHERE l.shared * 2 >= l.n
+ORDER BY l.phase DESC;
+
+INSERT INTO plan_items (plan_id, name, type_id, quantity, unit_price, sort_order)
+SELECT pl.id, TRIM(p.name), t.id, COALESCE(p.quantity, 1), COALESCE(p.unit_price, 0), p.id
+FROM products_legacy p
+JOIN _legacy_lists l ON l.phase = p.phase AND l.shared * 2 >= l.n
+JOIN plans pl ON pl.name = CONCAT('Monthly list (phase ', p.phase, ')')
+LEFT JOIN types t ON t.name = TRIM(p.type)
+ORDER BY p.id;
+
+INSERT INTO goals (title, emoji, color, status, description, sort_order)
+SELECT COALESCE((SELECT TRIM(q.type) FROM products_legacy q WHERE q.phase = l.phase AND TRIM(COALESCE(q.type, '')) <> ''
+                 GROUP BY TRIM(q.type) ORDER BY COUNT(*) DESC, TRIM(q.type) LIMIT 1), CONCAT('List ', l.phase)),
+       CASE WHEN EXISTS (SELECT 1 FROM products_legacy q WHERE q.phase = l.phase
+                         AND (LOWER(q.type) LIKE '%school%' OR LOWER(q.name) LIKE '%uni%' OR LOWER(q.type) LIKE '%fee%')) THEN '🎓' ELSE '🎯' END,
+       'violet', 'planning',
+       CONCAT('Migrated from the old phase ', l.phase, ' list.'), -l.phase
+FROM _legacy_lists l
+WHERE l.shared * 2 < l.n
+ORDER BY l.phase DESC;
+
+INSERT INTO phases (goal_id, number, name, status)
+SELECT g.id, 1, 'Phase 1',
+       CASE WHEN SUM(CASE WHEN COALESCE(p.status, 0) = 0 THEN 1 ELSE 0 END) = 0 THEN 'done' ELSE 'todo' END
+FROM goals g
+JOIN products_legacy p ON g.description = CONCAT('Migrated from the old phase ', p.phase, ' list.')
+GROUP BY g.id;
+
+INSERT INTO products (id, phase_id, name, type_id, quantity, unit_price, status)
+SELECT p.id, ph.id, TRIM(p.name), t.id, COALESCE(p.quantity, 1), COALESCE(p.unit_price, 0), COALESCE(p.status, 0)
+FROM products_legacy p
+JOIN goals g ON g.description = CONCAT('Migrated from the old phase ', p.phase, ' list.')
+JOIN phases ph ON ph.goal_id = g.id
+LEFT JOIN types t ON t.name = TRIM(p.type)
+ORDER BY p.id;
+
+DROP TABLE _legacy_lists;
+
+-- 3e. Goals: phases 0 and up become phases of one goal; products keep their ids.
 INSERT INTO goals (title, emoji, color, status, description)
 SELECT 'Home & life plan', '🏡', 'indigo', 'active', 'Migrated from the old phases. Rename phases and give them dates, or split into separate goals.'
-FROM DUAL WHERE EXISTS (SELECT 1 FROM products_legacy WHERE COALESCE(phase, 0) NOT IN (-1, -2));
+FROM DUAL WHERE EXISTS (SELECT 1 FROM products_legacy WHERE COALESCE(phase, 0) >= 0);
 
 INSERT INTO phases (goal_id, number, name, status)
 SELECT (SELECT MAX(id) FROM goals WHERE title = 'Home & life plan'),
@@ -324,13 +386,13 @@ SELECT (SELECT MAX(id) FROM goals WHERE title = 'Home & life plan'),
        CONCAT('Phase ', COALESCE(phase, 0)),
        CASE WHEN SUM(CASE WHEN COALESCE(status, 0) = 0 THEN 1 ELSE 0 END) = 0 THEN 'done' ELSE 'todo' END
 FROM products_legacy
-WHERE COALESCE(phase, 0) NOT IN (-1, -2)
+WHERE COALESCE(phase, 0) >= 0
 GROUP BY COALESCE(phase, 0)
 ORDER BY COALESCE(phase, 0);
 
--- first unfinished phase is "in progress"
+-- In every goal, the first unfinished phase is "in progress".
 UPDATE phases SET status = 'doing'
-WHERE id = (SELECT id FROM (SELECT MIN(id) AS id FROM phases WHERE status = 'todo') AS first_open);
+WHERE id IN (SELECT id FROM (SELECT MIN(id) AS id FROM phases WHERE status = 'todo' GROUP BY goal_id) AS first_open);
 
 INSERT INTO products (id, phase_id, name, type_id, quantity, unit_price, status)
 SELECT p.id, ph.id, TRIM(p.name), t.id, COALESCE(p.quantity, 1), COALESCE(p.unit_price, 0), COALESCE(p.status, 0)
@@ -338,14 +400,21 @@ FROM products_legacy p
 JOIN phases ph ON ph.number = COALESCE(p.phase, 0)
               AND ph.goal_id = (SELECT MAX(id) FROM goals WHERE title = 'Home & life plan')
 LEFT JOIN types t ON t.name = TRIM(p.type)
-WHERE COALESCE(p.phase, 0) NOT IN (-1, -2)
+WHERE COALESCE(p.phase, 0) >= 0
 ORDER BY p.id;
 
--- 3e. Start the price tracker with today's prices.
+-- 3f. Start the price tracker with today's prices.
+-- (one record per name and price, so a list repeated in several plans is not counted twice)
 INSERT INTO price_history (item_name, price, recorded_on, source, note)
-SELECT name, unit_price, CURDATE(), 'plan_items', 'Migrated' FROM plan_items WHERE unit_price > 0;
+SELECT name, unit_price, CURDATE(), 'plan_items', 'Migrated'
+FROM plan_items WHERE unit_price > 0
+GROUP BY name, unit_price;
 INSERT INTO price_history (item_name, price, recorded_on, source, note)
-SELECT name, unit_price, CURDATE(), 'products', 'Migrated' FROM products WHERE unit_price > 0;
+SELECT p.name, p.unit_price, CURDATE(), 'products', 'Migrated'
+FROM products p
+WHERE p.unit_price > 0
+  AND NOT EXISTS (SELECT 1 FROM price_history h WHERE h.item_name = p.name AND h.price = p.unit_price)
+GROUP BY p.name, p.unit_price;
 INSERT INTO price_history (item_name, price, recorded_on, source, note)
 SELECT m.name, m.unit_price, CURDATE(), 'month_items', 'Migrated'
 FROM month_items m
