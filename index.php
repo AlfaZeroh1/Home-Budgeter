@@ -122,6 +122,13 @@ $obj = (object)$_POST;
                     <div onclick=" window.location.href='index.php' " class="btn btn-danger" >Clear Filters</div>
                 </div>
 
+                <div class="tb_item">
+                    <a onclick="new_month()" class="btn btn-warning">
+                        New Month
+                    </a>
+                </div>
+
+
                 <!-- <div class="tb_item">
                     <a name="" id="" class="btn btn-warning" href="php/phases.php" role="button">Phases</a>
                 </div> -->
@@ -310,6 +317,28 @@ $obj = (object)$_POST;
         </div>
     <!-- END of Add Product Modal -->
     <iframe id="phasesIframe" src="php/phases_iframe.php?from=<?php echo isset($obj->from_phase)?$obj->from_phase:0; ?>&to=<?php echo isset($obj->to_phase)?$obj->to_phase:0; ?>" width="100%" height="700"></iframe>
+
+    <script>
+        function new_month(){
+            if(!confirm("This will RESET current month (-1) and copy last month (-2). Continue?")){
+                return;
+            }
+
+            $.post(
+                "php/new_month.php",
+                {},
+                function(response){
+                    let obj = JSON.parse(response);
+                    toast(obj.msg);
+                    if(obj.success){
+                        // location.reload(); // refresh table
+                        refresh_iframe()
+                    }
+                }
+            );
+        }
+    </script>
+
 
     <script>
         function refresh_iframe(){

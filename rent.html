@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Houses Summary</title>
+  <!-- Font Awesome 5 (free) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body {
+      background: #f4f7fc;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 2rem 1.5rem;
+    }
+
+    .report-wrapper {
+      max-width: 1440px;
+      width: 100%;
+      background: white;
+      border-radius: 40px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+      padding: 2.5rem 2rem;
+      transition: all 0.2s;
+    }
+
+    /* header */
+    .report-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 2.5rem;
+      border-bottom: 1px solid #e9edf4;
+      padding-bottom: 1.5rem;
+    }
+
+    .report-header h1 {
+      font-size: 2.4rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(145deg, #1a2639, #2c3e5c);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .report-header h1 i {
+      background: #1a2639;
+      background: linear-gradient(135deg, #2c3e5c, #1a2639);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-size: 2.2rem;
+    }
+
+    .badge-total {
+      background: #eef3fa;
+      padding: 0.6rem 1.6rem;
+      border-radius: 60px;
+      color: #1f2a3f;
+      font-weight: 600;
+      font-size: 1rem;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.03);
+      border: 1px solid #dce3ed;
+      backdrop-filter: blur(2px);
+    }
+
+    .badge-total i {
+      margin-right: 8px;
+      color: #2c5282;
+    }
+
+    /* summary cards grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 1.8rem;
+      margin-top: 0.5rem;
+    }
+
+    .house-card {
+      background: #ffffff;
+      border-radius: 28px;
+      padding: 1.6rem 1.5rem 1.8rem;
+      box-shadow: 0 8px 24px -8px rgba(0, 20, 40, 0.06);
+      border: 1px solid #eef2f8;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      backdrop-filter: blur(2px);
+    }
+
+    .house-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 20px 30px -12px rgba(0, 20, 40, 0.12);
+      border-color: #cddae9;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px dashed #e0e8f2;
+      padding-bottom: 0.9rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .house-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #0b1a2b;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .house-title i {
+      font-size: 1.2rem;
+      color: #3e5f7a;
+      opacity: 0.7;
+    }
+
+    .status-badge {
+      background: #dce5f0;
+      padding: 0.25rem 1rem;
+      border-radius: 40px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #1f3a57;
+      background: #e6edf6;
+      border: 1px solid #cddcec;
+      box-shadow: inset 0 1px 2px white;
+    }
+
+    .status-badge.vacant {
+      background: #e6eef9;
+      color: #2b4b6e;
+      border-color: #bccfe0;
+    }
+
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.4rem 0;
+      font-size: 0.95rem;
+      border-bottom: 1px solid #f0f4fa;
+    }
+
+    .detail-row:last-of-type {
+      border-bottom: none;
+    }
+
+    .detail-label {
+      color: #4a5e78;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .detail-label i {
+      width: 1.2rem;
+      font-size: 0.9rem;
+      color: #5f7d9c;
+    }
+
+    .detail-value {
+      font-weight: 600;
+      color: #0d1f32;
+      text-align: right;
+    }
+
+    .detail-value.positive {
+      color: #1e7e34;
+    }
+    .detail-value.negative {
+      color: #b13e3e;
+    }
+    .detail-value.neutral {
+      color: #7a5d2e;
+    }
+
+    /* Arrears row - distinct styling */
+    .arrears-row {
+      background: #f8faff;
+      border-radius: 14px;
+      padding: 0.5rem 0.8rem;
+      margin: 0.4rem 0 0.6rem 0;
+      border-left: 4px solid #8aa3c9;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      font-size: 0.98rem;
+      border-bottom: 1px solid #e0e8f2;
+    }
+
+    .arrears-row .detail-label {
+      color: #1f3d62;
+    }
+
+    .arrears-row .detail-value {
+      color: #1d3b5a;
+      font-weight: 700;
+    }
+
+    .closing-box {
+      margin-top: 1.1rem;
+      background: #f2f6fd;
+      padding: 0.9rem 1rem;
+      border-radius: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 1px solid #e2ebf5;
+    }
+
+    .closing-label {
+      font-weight: 600;
+      color: #1f3853;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .closing-label i {
+      color: #3b5f80;
+    }
+
+    .closing-amount {
+      font-weight: 700;
+      font-size: 1.2rem;
+      letter-spacing: -0.01em;
+    }
+
+    .closing-amount.positive {
+      color: #0f7b3a;
+    }
+    .closing-amount.negative {
+      color: #b13e3e;
+    }
+    .closing-amount.neutral {
+      color: #7a5d2e;
+    }
+
+    .deposit-badge {
+      background: #dde6f2;
+      border-radius: 40px;
+      padding: 0.1rem 0.8rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #1b3b5a;
+    }
+
+    .footnote {
+      margin-top: 2.8rem;
+      padding-top: 1rem;
+      border-top: 1px solid #e4ebf5;
+      display: flex;
+      justify-content: flex-end;
+      font-size: 0.8rem;
+      color: #4f6885;
+      letter-spacing: 0.02em;
+    }
+
+    .footnote i {
+      margin-right: 8px;
+      color: #3f668b;
+    }
+
+    @media (max-width: 600px) {
+      .report-wrapper {
+        padding: 1.5rem 1rem;
+      }
+      .report-header h1 {
+        font-size: 1.8rem;
+      }
+      .cards-grid {
+        grid-template-columns: 1fr;
+      }
+      .house-card {
+        padding: 1.3rem;
+      }
+    }
+
+    .text-muted {
+      color: #4f6b89;
+      font-weight: 400;
+    }
+    .inline-code {
+      background: #edf3fa;
+      padding: 0.1rem 0.4rem;
+      border-radius: 8px;
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+<div class="report-wrapper">
+  <!-- header -->
+  <div class="report-header">
+    <h1>
+      <i class="fas fa-home"></i> Houses Summary
+    </h1>
+    <div class="badge-total">
+      <i class="fas fa-building"></i> 8 properties · <span id="totalHouses">8</span>
+    </div>
+  </div>
+
+  <!-- cards grid -->
+  <div class="cards-grid" id="houseGrid">
+    <!-- data will be injected via JS -->
+  </div>
+
+  <div class="footnote">
+    <i class="fas fa-calculator"></i> Closing balance = (Previous + Current Rent – Deposit) · 
+    <span style="margin-left: 12px;"><i class="fas fa-circle" style="color:#1e7e34; font-size: 0.6rem;"></i> positive  · 
+    <i class="fas fa-circle" style="color:#b13e3e; font-size: 0.6rem;"></i> negative  · 
+    <i class="fas fa-circle" style="color:#7a5d2e; font-size: 0.6rem;"></i> zero</span>
+  </div>
+</div>
+
+<script>
+  (function() {
+    // ----- data definition (exactly as provided) -----
+    const houses = [
+      {
+        id: 'H1',
+        name: 'Vacant',
+        previousBalance: 0,
+        currentRent: 0,
+        deposit: 0,
+      },
+      {
+        id: 'H2',
+        name: 'Auntie',
+        previousBalance: 0,
+        currentRent: 0,
+        deposit: 0,
+      },
+      {
+        id: 'H3',
+        name: 'Hannah',
+        previousBalance: 0,
+        currentRent: 0,
+        deposit: 10000,
+      },
+      {
+        id: 'H4',
+        name: 'Jacky',
+        previousBalance: 4000,
+        currentRent: 10000,
+        deposit: 9000,
+      },
+      {
+        id: 'H5',
+        name: 'Dustan',
+        previousBalance: 9800,
+        currentRent: 10000,
+        deposit: 0,
+      },
+      {
+        id: 'H6',
+        name: 'Mungai',
+        previousBalance: 0,
+        currentRent: 10000,
+        deposit: 10000,
+      },
+      {
+        id: 'H7',
+        name: 'Frank',
+        previousBalance: 20000,
+        currentRent: 10000,
+        deposit: 9000,
+      },
+      {
+        id: 'H8',
+        name: 'Us',
+        previousBalance: 0,
+        currentRent: 0,
+        deposit: 0,
+      }
+    ];
+
+    // compute arrears and closing balance for each
+    houses.forEach(h => {
+      h.arrears = h.previousBalance + h.currentRent;
+      h.closingBalance = h.arrears - h.deposit;
+    });
+
+    // ----- helper: format currency (KSh) -----
+    const formatCurrency = (value) => {
+      const absVal = Math.abs(value);
+      const formatted = absVal.toLocaleString('en-KE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+      return value < 0 ? `- KSh ${formatted}` : `KSh ${formatted}`;
+    };
+
+    // ----- helper: get status class for closing amount -----
+    const getClosingStatus = (value) => {
+      if (value > 0) return 'positive';
+      if (value < 0) return 'negative';
+      return 'neutral';
+    };
+
+    // ----- helper: status badge label (vacant / occupied) -----
+    const getStatusLabel = (house) => {
+      if (house.id === 'H1' && house.name.toLowerCase() === 'vacant') return 'Vacant';
+      return 'Occupied';
+    };
+
+    const getStatusClass = (house) => {
+      if (house.id === 'H1' && house.name.toLowerCase() === 'vacant') return 'vacant';
+      return '';
+    };
+
+    // ----- render cards -----
+    const grid = document.getElementById('houseGrid');
+    if (!grid) return;
+
+    let cardsHtml = '';
+
+    houses.forEach((house) => {
+      const statusLabel = getStatusLabel(house);
+      const statusClass = getStatusClass(house);
+      const closingStatus = getClosingStatus(house.closingBalance);
+      const closingDisplay = formatCurrency(house.closingBalance);
+
+      const depositDisplay = house.deposit > 0 ? `KSh ${house.deposit.toLocaleString()}` : 'KSh 0';
+      const prevDisplay = `KSh ${house.previousBalance.toLocaleString()}`;
+      const rentDisplay = `KSh ${house.currentRent.toLocaleString()}`;
+      const arrearsDisplay = `KSh ${house.arrears.toLocaleString()}`;
+
+      cardsHtml += `
+        <div class="house-card">
+          <div class="card-top">
+            <span class="house-title">
+              <i class="fas fa-door-open"></i> ${house.id} · ${house.name}
+            </span>
+            <span class="status-badge ${statusClass}"><i class="fas ${statusLabel === 'Vacant' ? 'fa-circle' : 'fa-user'}"></i> ${statusLabel}</span>
+          </div>
+
+          <div class="detail-row">
+            <span class="detail-label"><i class="fas fa-history"></i> Previous</span>
+            <span class="detail-value">${prevDisplay}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label"><i class="fas fa-calendar-check"></i> Current Rent</span>
+            <span class="detail-value">${rentDisplay}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label"><i class="fas fa-coins"></i> Deposit</span>
+            <span class="detail-value">${depositDisplay}</span>
+          </div>
+
+          <!-- ARREARS ROW - prominently displayed before closing -->
+          <div class="arrears-row">
+            <span class="detail-label"><i class="fas fa-arrow-right" style="color:#3d6b9b;"></i> Arrears (prev+rent)</span>
+            <span class="detail-value" style="color:#1c3f64;">${arrearsDisplay}</span>
+          </div>
+
+          <!-- closing balance box -->
+          <div class="closing-box">
+            <span class="closing-label"><i class="fas fa-balance-scale"></i> Closing Balance</span>
+            <span class="closing-amount ${closingStatus}">${closingDisplay}</span>
+          </div>
+        </div>
+      `;
+    });
+
+    grid.innerHTML = cardsHtml;
+
+    document.getElementById('totalHouses').textContent = houses.length;
+
+  })();
+</script>
+
+</body>
+</html>
