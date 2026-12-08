@@ -24,7 +24,7 @@ export function toast(msg, opts = {}) {
     el.classList.remove('show');
   };
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), opts.undo ? 5000 : 2600);
+  toastTimer = setTimeout(() => el.classList.remove("show"), opts.duration || (opts.undo ? 5000 : 2600));
 }
 
 /* ---------- Bottom sheet ---------- */

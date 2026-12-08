@@ -12,7 +12,7 @@ export const num = (v, d = 0) => {
 };
 
 export function money(v, opts = {}) {
-  const cur = store.state.settings.currency || 'KES';
+  const cur = store.settings.currency || 'KES';
   const n = Math.round(num(v));
   const s = Math.abs(n).toLocaleString('en-US');
   const sign = n < 0 ? '−' : opts.plus && n > 0 ? '+' : '';
@@ -29,7 +29,10 @@ export function compact(v) {
 
 export const pct = (v, d = 0) => `${(num(v) * 100).toFixed(d)}%`;
 
-export const todayISO = () => new Date().toISOString().slice(0, 10);
+export const todayISO = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 export const monthKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 
 export function fmtDate(iso, opts = { day: 'numeric', month: 'short', year: 'numeric' }) {

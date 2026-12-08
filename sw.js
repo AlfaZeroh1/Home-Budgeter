@@ -1,9 +1,10 @@
-// Offline support: network-first for the app shell so updates land quickly, cache as fallback.
-const CACHE = 'life-planner-v1';
+// Offline shell: network-first for the app files so updates land quickly, cache as fallback.
+// Data always comes live from the API (never cached), so every device sees the same thing.
+const CACHE = 'life-planner-v2';
 const SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
-  'js/app.js', 'js/store.js', 'js/seed.js', 'js/utils.js', 'js/model.js', 'js/ui.js', 'js/icons.js', 'js/insights.js',
-  'js/report.js', 'js/legacy.js', 'js/theme.js',
+  'js/app.js', 'js/store.js', 'js/utils.js', 'js/model.js', 'js/ui.js', 'js/icons.js', 'js/insights.js',
+  'js/report.js', 'js/theme.js', 'js/datatable.js',
   'js/views/common.js', 'js/views/home.js', 'js/views/budget.js', 'js/views/prices.js', 'js/views/meals.js', 'js/views/goals.js', 'js/views/more.js',
 ];
 
@@ -15,7 +16,7 @@ self.addEventListener('activate', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.includes('/legacy/')) return;
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.includes('/api/') || url.pathname.includes('/uploads/')) return;
   e.respondWith(
     fetch(e.request)
       .then((res) => {
